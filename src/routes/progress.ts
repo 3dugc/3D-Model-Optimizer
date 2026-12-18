@@ -76,7 +76,7 @@ router.post(
       const ext = getFileExtension(originalFilename);
       const taskId = uuidv4();
 
-      sendEvent('progress', { step: 'upload', status: 'done', message: '文件上传完成' });
+      sendEvent('progress', { step: 'upload', status: 'done', message: 'File upload complete' });
 
       // Create temp directory
       const tempDir = path.join('./temp', taskId);
@@ -93,7 +93,7 @@ router.post(
 
       // Convert if needed
       if (ext !== '.glb') {
-        sendEvent('progress', { step: 'convert', status: 'start', message: `转换 ${ext.toUpperCase()} → GLB` });
+        sendEvent('progress', { step: 'convert', status: 'start', message: `Converting ${ext.toUpperCase()} → GLB` });
         const conversionResult = await convertToGLB(uploadedFilePath, convertedGlbPath, originalFilename);
         if (!conversionResult.success) {
           sendEvent('error', { code: 'CONVERSION_FAILED', message: conversionResult.error });
@@ -102,7 +102,7 @@ router.post(
         }
         inputGlbPath = convertedGlbPath;
         conversionInfo = { converted: true, originalFormat: conversionResult.originalFormat, conversionTime: conversionResult.conversionTime };
-        sendEvent('progress', { step: 'convert', status: 'done', message: '格式转换完成', duration: conversionResult.conversionTime });
+        sendEvent('progress', { step: 'convert', status: 'done', message: 'Format conversion complete', duration: conversionResult.conversionTime });
       } else {
         const validation = validateGlbBuffer(fileBuffer);
         if (!validation.isValid) {
@@ -138,14 +138,14 @@ router.post(
       // Execute pipeline with progress callback
       const result = await executePipeline(inputGlbPath, outputPath, options, (event) => {
         const stepNames: Record<string, string> = {
-          'repair-input': '输入修复',
-          'clean': '资源清理',
-          'merge': 'Mesh 合并',
-          'simplify': '网格减面',
-          'quantize': '顶点量化',
-          'draco': 'Draco 压缩',
-          'texture': '纹理压缩',
-          'repair-output': '输出修复',
+          'repair-input': 'Input repair',
+          'clean': 'Asset cleanup',
+          'merge': 'Mesh merge',
+          'simplify': 'Mesh decimation',
+          'quantize': 'Vertex quantization',
+          'draco': 'Draco compression',
+          'texture': 'Texture compression',
+          'repair-output': 'Output repair',
         };
         sendEvent('progress', {
           step: event.step,

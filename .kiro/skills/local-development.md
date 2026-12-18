@@ -1,28 +1,28 @@
 ---
-description: 本地运行、测试、调试项目时的 Docker Compose 规范
+description: Docker Compose conventions for running, testing, and debugging the project locally
 ---
 
-# 本地运行规范
+# Local Run Conventions
 
-本项目依赖多种系统级工具（KTX-Software/toktx、FBX2glTF、COLLADA2GLTF、Python USD/STEP 库等），这些工具仅在 Docker 镜像中预装。因此：
+This project depends on several system-level tools (KTX-Software/toktx, FBX2glTF, COLLADA2GLTF, Python USD/STEP libraries, etc.), which are preinstalled only in the Docker image. Therefore:
 
-## 强制规则
+## Mandatory Rules
 
-- 本地运行、测试、调试本项目时，必须使用 `docker compose` 环境，禁止直接在宿主机上运行服务。
-- 启动服务：`docker compose up --build`
-- 后台启动：`docker compose up --build -d`
-- 查看日志：`docker compose logs -f`
-- 停止服务：`docker compose down`
-- 进入容器调试：`docker compose exec glb-optimizer sh`
-- 在容器内运行测试：`docker compose exec glb-optimizer npm test`
+- When running, testing, or debugging this project locally, you must use the `docker compose` environment; running the service directly on the host is prohibited.
+- Start the service: `docker compose up --build`
+- Start in background: `docker compose up --build -d`
+- View logs: `docker compose logs -f`
+- Stop the service: `docker compose down`
+- Enter the container for debugging: `docker compose exec glb-optimizer sh`
+- Run tests inside the container: `docker compose exec glb-optimizer npm test`
 
-## 原因
+## Reason
 
-- Dockerfile 中安装了 KTX-Software、FBX2glTF、COLLADA2GLTF、Python usd-core/cadquery 等依赖，宿主机通常不具备这些环境。
-- `docker-compose.yml` 已配置端口映射（3000:3000）、资源目录挂载（./resource:/app/resource）和健康检查。
-- 直接在宿主机运行 `npm start` 或 `node dist/index.js` 会因缺少系统依赖而失败。
+- The Dockerfile installs dependencies such as KTX-Software, FBX2glTF, COLLADA2GLTF, and Python usd-core/cadquery, which are typically not available on the host.
+- `docker-compose.yml` already configures port mapping (3000:3000), resource directory mount (./resource:/app/resource), and health checks.
+- Running `npm start` or `node dist/index.js` directly on the host will fail due to missing system dependencies.
 
-## 注意事项
+## Notes
 
-- 修改代码后需要重新构建：`docker compose up --build`
-- 如需修改环境变量，在 `docker-compose.yml` 的 `environment` 部分配置，不要在宿主机设置。
+- After modifying code, a rebuild is required: `docker compose up --build`
+- To change environment variables, configure them in the `environment` section of `docker-compose.yml`; do not set them on the host.

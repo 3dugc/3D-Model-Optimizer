@@ -16,7 +16,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: '三维模型优化服务 API',
+      title: '3D Model Optimizer Service API',
       version: '1.0.0',
       description: 'RESTful API for optimizing GLB 3D model files. Supports mesh simplification, Draco compression, texture compression (KTX2/Basis Universal), vertex quantization, mesh merging, and resource cleanup.',
       license: {
@@ -24,7 +24,7 @@ const swaggerOptions: swaggerJsdoc.Options = {
         url: 'https://opensource.org/licenses/MIT',
       },
       contact: {
-        name: '三维模型优化服务',
+        name: '3D Model Optimizer Service',
       },
     },
     servers: [

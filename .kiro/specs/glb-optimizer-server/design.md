@@ -2,26 +2,26 @@
 
 ## Overview
 
-GLB Optimizer Server 是一个基于 Node.js 的本地部署服务，提供 RESTful API 用于优化 3D GLB 模型文件。服务器采用模块化架构，将各种优化能力封装为独立组件，通过优化流水线进行协调。
+GLB Optimizer Server is a locally deployed Node.js-based service providing a RESTful API for optimizing 3D GLB model files. The server adopts a modular architecture, encapsulating each optimization capability as an independent component coordinated by an optimization pipeline.
 
-### 核心设计原则
+### Core Design Principles
 
-1. **模块化**: 每种优化能力独立封装，便于维护和扩展
-2. **可组合**: 支持任意组合的优化选项
-3. **开源合规**: 所有依赖均为免费开源库
-4. **跨平台兼容**: 优化结果兼容 Unity 和 Web 端
+1. **Modularity**: Each optimization capability is independently encapsulated for easy maintenance and extension
+2. **Composability**: Supports any combination of optimization options
+3. **Open source compliance**: All dependencies are free and open source libraries
+4. **Cross-platform compatibility**: Optimization results are compatible with Unity and the Web
 
-### 技术栈
+### Tech Stack
 
-- **运行时**: Node.js
-- **Web 框架**: Express + swagger-ui-express + swagger-jsdoc
-- **API 文档**: OpenAPI 3.0 (Swagger)
-- **核心库**: @gltf-transform/core, @gltf-transform/extensions, @gltf-transform/functions
-- **网格减面**: meshoptimizer (通过 @gltf-transform/functions)
-- **几何压缩**: draco3d (通过 @gltf-transform/extensions)
-- **纹理压缩**: sharp + @gltf-transform/functions (KTX2/Basis Universal)
-- **可选缓存**: Redis (ioredis)
-- **可选云存储**: 腾讯云 COS (cos-nodejs-sdk-v5)
+- **Runtime**: Node.js
+- **Web framework**: Express + swagger-ui-express + swagger-jsdoc
+- **API docs**: OpenAPI 3.0 (Swagger)
+- **Core libraries**: @gltf-transform/core, @gltf-transform/extensions, @gltf-transform/functions
+- **Mesh decimation**: meshoptimizer (via @gltf-transform/functions)
+- **Geometry compression**: draco3d (via @gltf-transform/extensions)
+- **Texture compression**: sharp + @gltf-transform/functions (KTX2/Basis Universal)
+- **Optional cache**: Redis (ioredis)
+- **Optional cloud storage**: Tencent Cloud COS (cos-nodejs-sdk-v5)
 
 ## Architecture
 
@@ -67,7 +67,7 @@ graph TB
     Upload --> TempStore
 ```
 
-### 请求处理流程
+### Request Processing Flow
 
 ```mermaid
 sequenceDiagram
@@ -100,21 +100,21 @@ sequenceDiagram
 ### 1. API Server (Express + Swagger)
 
 ```typescript
-// API 路由定义
+// API route definitions
 interface APIRoutes {
-  // 文件上传并优化
+  // Upload a file and optimize it
   'POST /api/optimize': {
     body: FormData; // file + options JSON
     response: OptimizationResult;
   };
   
-  // 下载优化后的文件
+  // Download the optimized file
   'GET /api/download/:taskId': {
     params: { taskId: string };
     response: Buffer; // GLB binary
   };
   
-  // 获取任务状态
+  // Get task status
   'GET /api/status/:taskId': {
     params: { taskId: string };
     response: TaskStatus;
@@ -132,7 +132,7 @@ interface APIRoutes {
 }
 ```
 
-### OpenAPI 配置
+### OpenAPI Configuration
 
 ```typescript
 // swagger.config.ts
@@ -151,11 +151,11 @@ const swaggerOptions = {
       },
     ],
   },
-  apis: ['./src/routes/*.ts'], // JSDoc 注释所在文件
+  apis: ['./src/routes/*.ts'], // Files containing JSDoc annotations
 };
 ```
 
-### API 端点 JSDoc 示例
+### API Endpoint JSDoc Example
 
 ```typescript
 /**
@@ -196,47 +196,47 @@ const swaggerOptions = {
 
 ```typescript
 interface OptimizationOptions {
-  // 网格减面选项
+  // Mesh decimation options
   simplify?: {
     enabled: boolean;
-    targetRatio?: number;        // 0.1 - 1.0, 目标比例
-    targetCount?: number;        // 目标三角形数量
-    error?: number;              // 误差阈值 (0.0 - 1.0)
-    lockBorder?: boolean;        // 保留边界边
+    targetRatio?: number;        // 0.1 - 1.0, target ratio
+    targetCount?: number;        // target triangle count
+    error?: number;              // error threshold (0.0 - 1.0)
+    lockBorder?: boolean;        // preserve border edges
   };
 
-  // Draco 压缩选项
+  // Draco compression options
   draco?: {
     enabled: boolean;
-    compressionLevel?: number;   // 0-10, 默认 7
-    quantizePosition?: number;   // 位置量化位数
-    quantizeNormal?: number;     // 法线量化位数
-    quantizeTexcoord?: number;   // UV 量化位数
+    compressionLevel?: number;   // 0-10, default 7
+    quantizePosition?: number;   // position quantization bits
+    quantizeNormal?: number;     // normal quantization bits
+    quantizeTexcoord?: number;   // UV quantization bits
   };
 
-  // 纹理压缩选项
+  // Texture compression options
   texture?: {
     enabled: boolean;
-    mode?: 'ETC1S' | 'UASTC';   // 默认 ETC1S
-    quality?: number;           // 质量参数
-    slots?: string[];           // 要压缩的纹理槽位
+    mode?: 'ETC1S' | 'UASTC';   // default ETC1S
+    quality?: number;           // quality parameter
+    slots?: string[];           // texture slots to compress
   };
 
-  // 向量量化选项
+  // Vector quantization options
   quantize?: {
     enabled: boolean;
-    quantizePosition?: boolean;  // 位置坐标量化
-    quantizeNormal?: boolean;    // 法线量化
-    quantizeTexcoord?: boolean;  // UV 量化
-    quantizeColor?: boolean;     // 顶点色量化
+    quantizePosition?: boolean;  // quantize position coordinates
+    quantizeNormal?: boolean;    // quantize normals
+    quantizeTexcoord?: boolean;  // quantize UVs
+    quantizeColor?: boolean;     // quantize vertex colors
   };
 
-  // Mesh 合并选项
+  // Mesh merge options
   merge?: {
     enabled: boolean;
   };
 
-  // 资源清理选项
+  // Resource cleanup options
   clean?: {
     enabled: boolean;
     removeUnusedNodes?: boolean;
@@ -253,21 +253,21 @@ interface OptimizationResult {
   taskId: string;
   success: boolean;
   downloadUrl: string;
-  processingTime: number;       // 毫秒
+  processingTime: number;       // milliseconds
   
-  originalSize: number;         // 原始文件大小 (bytes)
-  optimizedSize: number;        // 优化后文件大小 (bytes)
-  compressionRatio: number;     // 压缩比
+  originalSize: number;         // original file size (bytes)
+  optimizedSize: number;        // optimized file size (bytes)
+  compressionRatio: number;     // compression ratio
   
   steps: OptimizationStepResult[];
 }
 
 interface OptimizationStepResult {
-  step: string;                 // 步骤名称
+  step: string;                 // step name
   success: boolean;
-  duration: number;             // 耗时 (ms)
-  stats: Record<string, any>;   // 步骤特定统计
-  error?: string;               // 错误信息
+  duration: number;             // time spent (ms)
+  stats: Record<string, any>;   // step-specific statistics
+  error?: string;               // error message
 }
 ```
 
@@ -276,10 +276,10 @@ interface OptimizationStepResult {
 ```typescript
 interface MeshSimplifier {
   /**
-   * 使用 meshoptimizer 进行网格减面
+   * Perform mesh decimation using meshoptimizer
    * @param document - gltf-transform Document
-   * @param options - 减面选项
-   * @returns 减面统计信息
+   * @param options - decimation options
+   * @returns decimation statistics
    */
   simplify(
     document: Document,
@@ -288,10 +288,10 @@ interface MeshSimplifier {
 }
 
 interface SimplifyOptions {
-  targetRatio?: number;    // 目标比例 (0.1 - 1.0)
-  targetCount?: number;    // 目标三角形数量
-  error?: number;          // 误差阈值
-  lockBorder?: boolean;    // 保留边界边
+  targetRatio?: number;    // target ratio (0.1 - 1.0)
+  targetCount?: number;    // target triangle count
+  error?: number;          // error threshold
+  lockBorder?: boolean;    // preserve border edges
 }
 
 interface SimplifyStats {
@@ -307,10 +307,10 @@ interface SimplifyStats {
 ```typescript
 interface DracoCompressor {
   /**
-   * 使用 Draco 压缩几何数据
+   * Compress geometry data using Draco
    * @param document - gltf-transform Document
-   * @param options - 压缩选项
-   * @returns 压缩统计信息
+   * @param options - compression options
+   * @returns compression statistics
    */
   compress(
     document: Document,
@@ -319,10 +319,10 @@ interface DracoCompressor {
 }
 
 interface DracoOptions {
-  compressionLevel?: number;    // 0-10, 默认 7
-  quantizePosition?: number;    // 位置量化位数
-  quantizeNormal?: number;      // 法线量化位数
-  quantizeTexcoord?: number;    // UV 量化位数
+  compressionLevel?: number;    // 0-10, default 7
+  quantizePosition?: number;    // position quantization bits
+  quantizeNormal?: number;      // normal quantization bits
+  quantizeTexcoord?: number;    // UV quantization bits
 }
 
 interface DracoStats {
@@ -338,10 +338,10 @@ interface DracoStats {
 ```typescript
 interface TextureCompressor {
   /**
-   * 使用 Basis Universal 压缩纹理
+   * Compress textures using Basis Universal
    * @param document - gltf-transform Document
-   * @param options - 压缩选项
-   * @returns 压缩统计信息
+   * @param options - compression options
+   * @returns compression statistics
    */
   compress(
     document: Document,
@@ -350,9 +350,9 @@ interface TextureCompressor {
 }
 
 interface TextureOptions {
-  mode?: 'ETC1S' | 'UASTC';    // 编码模式
-  quality?: number;            // 质量参数
-  slots?: string[];            // 纹理槽位
+  mode?: 'ETC1S' | 'UASTC';    // encoding mode
+  quality?: number;            // quality parameter
+  slots?: string[];            // texture slots
 }
 
 interface TextureStats {
@@ -376,10 +376,10 @@ interface TextureDetail {
 ```typescript
 interface VertexQuantizer {
   /**
-   * 使用 gltf-transform quantize 进行向量量化
+   * Perform vector quantization using gltf-transform quantize
    * @param document - gltf-transform Document
-   * @param options - 量化选项
-   * @returns 量化统计信息
+   * @param options - quantization options
+   * @returns quantization statistics
    */
   quantize(
     document: Document,
@@ -407,9 +407,9 @@ interface QuantizeStats {
 ```typescript
 interface MeshMerger {
   /**
-   * 合并使用相同材质的 mesh
+   * Merge meshes that use the same material
    * @param document - gltf-transform Document
-   * @returns 合并统计信息
+   * @returns merge statistics
    */
   merge(document: Document): Promise<MergeStats>;
 }
@@ -426,10 +426,10 @@ interface MergeStats {
 ```typescript
 interface ResourceCleaner {
   /**
-   * 移除未使用的资源
+   * Remove unused resources
    * @param document - gltf-transform Document
-   * @param options - 清理选项
-   * @returns 清理统计信息
+   * @param options - cleanup options
+   * @returns cleanup statistics
    */
   clean(
     document: Document,
@@ -455,11 +455,11 @@ interface CleanStats {
 ```typescript
 interface OptimizationPipeline {
   /**
-   * 执行优化流水线
-   * @param inputPath - 输入 GLB 文件路径
-   * @param outputPath - 输出 GLB 文件路径
-   * @param options - 优化选项
-   * @returns 优化结果
+   * Execute the optimization pipeline
+   * @param inputPath - input GLB file path
+   * @param outputPath - output GLB file path
+   * @param options - optimization options
+   * @returns optimization result
    */
   execute(
     inputPath: string,
@@ -468,14 +468,14 @@ interface OptimizationPipeline {
   ): Promise<OptimizationResult>;
 }
 
-// 优化步骤执行顺序
+// Optimization step execution order
 const OPTIMIZATION_ORDER = [
-  'clean',      // 1. 资源清理
-  'merge',      // 2. Mesh 合并
-  'simplify',   // 3. 网格减面
-  'quantize',   // 4. 向量量化
-  'draco',      // 5. Draco 压缩
-  'texture',    // 6. 纹理压缩
+  'clean',      // 1. Resource cleanup
+  'merge',      // 2. Mesh merging
+  'simplify',   // 3. Mesh decimation
+  'quantize',   // 4. Vector quantization
+  'draco',      // 5. Draco compression
+  'texture',    // 6. Texture compression
 ] as const;
 ```
 
@@ -490,8 +490,8 @@ interface Task {
   createdAt: Date;
   completedAt?: Date;
   
-  inputFile: string;             // 输入文件路径
-  outputFile?: string;           // 输出文件路径
+  inputFile: string;             // input file path
+  outputFile?: string;           // output file path
   options: OptimizationOptions;
   
   result?: OptimizationResult;
@@ -530,7 +530,7 @@ interface ErrorResponse {
   };
 }
 
-// 错误代码
+// Error codes
 const ERROR_CODES = {
   INVALID_FILE: 'INVALID_FILE',
   FILE_TOO_LARGE: 'FILE_TOO_LARGE',
@@ -679,12 +679,12 @@ const ERROR_CODES = {
 
 | Category | HTTP Status | Error Code | Description |
 |----------|-------------|------------|-------------|
-| 文件验证错误 | 400 | INVALID_FILE | 文件格式无效或损坏 |
-| 文件大小错误 | 413 | FILE_TOO_LARGE | 文件超过 100MB 限制 |
-| 参数错误 | 400 | INVALID_OPTIONS | 优化参数无效 |
-| 资源不存在 | 404 | TASK_NOT_FOUND | 任务 ID 不存在 |
-| 优化失败 | 500 | OPTIMIZATION_FAILED | 优化过程中发生错误 |
-| 服务器错误 | 500 | INTERNAL_ERROR | 未预期的服务器错误 |
+| File validation error | 400 | INVALID_FILE | Invalid or corrupted file format |
+| File size error | 413 | FILE_TOO_LARGE | File exceeds the 100MB limit |
+| Parameter error | 400 | INVALID_OPTIONS | Invalid optimization parameters |
+| Resource not found | 404 | TASK_NOT_FOUND | Task ID does not exist |
+| Optimization failed | 500 | OPTIMIZATION_FAILED | An error occurred during optimization |
+| Server error | 500 | INTERNAL_ERROR | Unexpected server error |
 
 ### Error Response Format
 
@@ -692,13 +692,13 @@ const ERROR_CODES = {
 {
   success: false,
   error: {
-    code: string,        // 错误代码
-    message: string,     // 用户友好的错误描述
-    details?: {          // 可选的详细信息
-      step?: string,     // 失败的优化步骤
-      field?: string,    // 无效的参数字段
-      expected?: string, // 期望的值/格式
-      received?: string  // 实际收到的值
+    code: string,        // error code
+    message: string,     // user-friendly error description
+    details?: {          // optional detailed information
+      step?: string,     // failed optimization step
+      field?: string,    // invalid parameter field
+      expected?: string, // expected value/format
+      received?: string  // value actually received
     }
   }
 }
@@ -706,108 +706,108 @@ const ERROR_CODES = {
 
 ### Error Recovery Strategies
 
-1. **文件验证失败**: 立即返回错误，不进行任何处理
-2. **参数验证失败**: 返回详细的参数错误信息，指明哪个参数无效
-3. **优化步骤失败**: 停止流水线，返回失败步骤信息，清理临时文件
-4. **服务器错误**: 记录详细日志，返回通用错误信息，清理资源
+1. **File validation failure**: Return an error immediately without performing any processing
+2. **Parameter validation failure**: Return detailed parameter error information indicating which parameter is invalid
+3. **Optimization step failure**: Stop the pipeline, return information about the failed step, and clean up temporary files
+4. **Server error**: Log detailed information, return a generic error message, and clean up resources
 
 ### Timeout Handling
 
-- 文件上传超时: 30 秒
-- 单步优化超时: 5 分钟
-- 总体处理超时: 30 分钟
+- File upload timeout: 30 seconds
+- Single optimization step timeout: 5 minutes
+- Overall processing timeout: 30 minutes
 
 ## Testing Strategy
 
-### 测试方法
+### Testing Approach
 
-本项目采用双重测试策略：
+This project adopts a dual testing strategy:
 
-1. **单元测试**: 验证特定示例、边界条件和错误处理
-2. **属性测试**: 验证跨所有输入的通用属性
+1. **Unit tests**: Verify specific examples, boundary conditions, and error handling
+2. **Property tests**: Verify general properties across all inputs
 
-两种测试方法互补，共同提供全面的测试覆盖。
+The two testing approaches complement each other and together provide comprehensive test coverage.
 
-### 属性测试配置
+### Property Testing Configuration
 
-- **测试库**: fast-check (TypeScript 属性测试库)
-- **最小迭代次数**: 每个属性测试 100 次
-- **标签格式**: `Feature: glb-optimizer-server, Property {number}: {property_text}`
+- **Testing library**: fast-check (TypeScript property testing library)
+- **Minimum iterations**: 100 runs per property test
+- **Tag format**: `Feature: glb-optimizer-server, Property {number}: {property_text}`
 
-### 测试生成器
+### Test Generators
 
-需要实现以下测试数据生成器：
+The following test data generators need to be implemented:
 
 ```typescript
-// GLB 文件生成器
+// GLB file generator
 const validGlbArbitrary: fc.Arbitrary<Buffer>;
 const invalidFileArbitrary: fc.Arbitrary<Buffer>;
 
-// 优化选项生成器
+// Optimization options generator
 const simplifyOptionsArbitrary: fc.Arbitrary<SimplifyOptions>;
 const dracoOptionsArbitrary: fc.Arbitrary<DracoOptions>;
 const textureOptionsArbitrary: fc.Arbitrary<TextureOptions>;
 const quantizeOptionsArbitrary: fc.Arbitrary<QuantizeOptions>;
 const pipelineOptionsArbitrary: fc.Arbitrary<OptimizationOptions>;
 
-// 参数范围生成器
+// Parameter range generator
 const validRatioArbitrary: fc.Arbitrary<number>;  // 0.1 - 1.0
 const invalidRatioArbitrary: fc.Arbitrary<number>; // < 0 or > 1
 const compressionLevelArbitrary: fc.Arbitrary<number>; // 0 - 10
 ```
 
-### 单元测试覆盖
+### Unit Test Coverage
 
-单元测试应覆盖：
+Unit tests should cover:
 
-1. **API 端点测试**
-   - 文件上传成功/失败场景
-   - 下载端点正确返回文件
-   - 状态查询返回正确信息
+1. **API endpoint tests**
+   - File upload success/failure scenarios
+   - Download endpoint returns the file correctly
+   - Status queries return correct information
 
-2. **组件集成测试**
-   - 各优化组件与 gltf-transform 的集成
-   - 流水线组件协调
+2. **Component integration tests**
+   - Integration of each optimization component with gltf-transform
+   - Pipeline component coordination
 
-3. **边界条件测试**
-   - 空模型处理
-   - 无纹理模型的纹理压缩
-   - 无可合并 mesh 的合并操作
-   - 文件大小边界 (接近 100MB)
+3. **Boundary condition tests**
+   - Empty model handling
+   - Texture compression on models without textures
+   - Merge operations on models with no mergeable meshes
+   - File size boundaries (close to 100MB)
 
-4. **错误处理测试**
-   - 各类错误响应格式
-   - 错误恢复和资源清理
+4. **Error handling tests**
+   - Response formats for each error category
+   - Error recovery and resource cleanup
 
-### 属性测试覆盖
+### Property Test Coverage
 
-每个 Correctness Property 对应一个属性测试：
+Each Correctness Property corresponds to one property test:
 
-| Property | 测试描述 |
+| Property | Test description |
 |----------|----------|
-| Property 1 | 有效文件上传返回有效任务 ID |
-| Property 2 | 无效文件上传返回错误 |
-| Property 3 | 优化输出为有效 GLB |
-| Property 4 | 减面结果符合目标 |
-| Property 5 | 无效比例被拒绝 |
-| Property 6 | Draco 压缩减小文件 |
-| Property 7 | 压缩级别单调性 |
-| Property 8 | 纹理使用正确扩展 |
-| Property 9 | 纹理统计完整性 |
-| Property 10 | 量化减小数据大小 |
-| Property 11 | 选择性量化正确 |
-| Property 12 | 合并保留材质 |
-| Property 13 | 合并减少 mesh 数 |
-| Property 14 | 清理移除未使用资源 |
-| Property 15 | 流水线顺序正确 |
-| Property 16 | 任意组合支持 |
-| Property 17 | 失败隔离正确 |
-| Property 18 | 报告完整性 |
-| Property 19 | 响应格式一致 |
-| Property 20 | 错误状态码正确 |
-| Property 21 | 处理时间包含 |
+| Property 1 | Valid file upload returns a valid task ID |
+| Property 2 | Invalid file upload returns an error |
+| Property 3 | Optimization output is a valid GLB |
+| Property 4 | Decimation result meets the target |
+| Property 5 | Invalid ratio is rejected |
+| Property 6 | Draco compression reduces file size |
+| Property 7 | Compression level monotonicity |
+| Property 8 | Textures use the correct extension |
+| Property 9 | Texture statistics completeness |
+| Property 10 | Quantization reduces data size |
+| Property 11 | Selective quantization is correct |
+| Property 12 | Merging preserves materials |
+| Property 13 | Merging reduces mesh count |
+| Property 14 | Cleanup removes unused resources |
+| Property 15 | Pipeline order is correct |
+| Property 16 | Arbitrary combination support |
+| Property 17 | Failure isolation is correct |
+| Property 18 | Report completeness |
+| Property 19 | Response format consistency |
+| Property 20 | Error status codes are correct |
+| Property 21 | Processing time is included |
 
-### 测试文件结构
+### Test File Structure
 
 ```
 tests/
