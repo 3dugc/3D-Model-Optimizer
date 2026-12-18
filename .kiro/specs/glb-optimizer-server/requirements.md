@@ -2,156 +2,156 @@
 
 ## Introduction
 
-本文档定义了 GLB 模型优化服务器的功能需求。该服务器是一个基于 Node.js 的本地部署服务，提供 RESTful API 用于优化 3D GLB 模型文件。所有依赖库均为免费开源，优化后的模型兼容 Unity 和 Web 端。
+This document defines the functional requirements of the GLB model optimization server. The server is a locally deployed Node.js-based service providing a RESTful API for optimizing 3D GLB model files. All dependency libraries are free and open source, and the optimized models are compatible with Unity and the Web.
 
-核心优化能力包括：
-- 网格减面（meshoptimizer simplify）
-- Draco 几何压缩（google/draco）
-- 纹理压缩（KHR_texture_basisu / Basis Universal）
-- 向量量化（gltf-transform quantize）
-- 其他优化（合并 mesh、移除未使用资源）
+Core optimization capabilities include:
+- Mesh decimation (meshoptimizer simplify)
+- Draco geometry compression (google/draco)
+- Texture compression (KHR_texture_basisu / Basis Universal)
+- Vector quantization (gltf-transform quantize)
+- Other optimizations (merging meshes, removing unused resources)
 
-技术栈：
-- Node.js 服务器
-- gltf-transform 作为核心 glTF 处理库 (MIT)
+Tech stack:
+- Node.js server
+- gltf-transform as the core glTF processing library (MIT)
 - meshoptimizer (MIT)
 - google/draco (Apache 2.0)
 - Basis Universal / KTX-Software (Apache 2.0)
 
 ## Glossary
 
-- **GLB_Optimizer_Server**: 提供 GLB 模型优化服务的 HTTP 服务器
-- **GLB_File**: glTF 2.0 二进制格式的 3D 模型文件
-- **Mesh_Simplifier**: 使用 meshoptimizer simplify 进行网格减面处理的组件
-- **Draco_Compressor**: 使用 google/draco 压缩几何数据的组件
-- **Texture_Compressor**: 使用 KHR_texture_basisu (Basis Universal) 压缩纹理的组件
-- **Vertex_Quantizer**: 使用 gltf-transform quantize 进行向量量化的组件
-- **Mesh_Merger**: 合并相同材质 mesh 的组件
-- **Resource_Cleaner**: 移除未使用节点和材质的组件
-- **Optimization_Pipeline**: 协调各优化组件的处理流水线
+- **GLB_Optimizer_Server**: HTTP server providing GLB model optimization services
+- **GLB_File**: 3D model file in glTF 2.0 binary format
+- **Mesh_Simplifier**: Component that performs mesh decimation using meshoptimizer simplify
+- **Draco_Compressor**: Component that compresses geometry data using google/draco
+- **Texture_Compressor**: Component that compresses textures using KHR_texture_basisu (Basis Universal)
+- **Vertex_Quantizer**: Component that performs vector quantization using gltf-transform quantize
+- **Mesh_Merger**: Component that merges meshes with the same material
+- **Resource_Cleaner**: Component that removes unused nodes and materials
+- **Optimization_Pipeline**: Processing pipeline that coordinates the optimization components
 
 ## Requirements
 
-### Requirement 1: 文件上传与下载
+### Requirement 1: File Upload and Download
 
-**User Story:** 作为开发者，我希望能够上传 GLB 文件并下载优化后的结果，以便集成到我的工作流程中。
-
-#### Acceptance Criteria
-
-1. WHEN 用户上传一个有效的 GLB 文件 THEN THE GLB_Optimizer_Server SHALL 接受该文件并返回任务标识符
-2. WHEN 用户上传一个无效或损坏的文件 THEN THE GLB_Optimizer_Server SHALL 返回描述性错误信息
-3. WHEN 用户上传超过大小限制的文件 THEN THE GLB_Optimizer_Server SHALL 拒绝该文件并返回大小限制错误
-4. WHEN 优化任务完成 THEN THE GLB_Optimizer_Server SHALL 提供下载优化后 GLB 文件的端点
-5. THE GLB_Optimizer_Server SHALL 支持最大 100MB 的 GLB 文件上传
-
-### Requirement 2: 网格减面
-
-**User Story:** 作为开发者，我希望能够减少模型的多边形数量，以便在保持视觉质量的同时降低渲染负担。
+**User Story:** As a developer, I want to upload GLB files and download the optimized results so that I can integrate them into my workflow.
 
 #### Acceptance Criteria
 
-1. WHEN 用户请求网格减面并指定目标三角形数量 THEN THE Mesh_Simplifier SHALL 使用 meshoptimizer simplify 将网格减少到指定数量
-2. WHEN 用户请求网格减面并指定目标比例 THEN THE Mesh_Simplifier SHALL 使用 meshoptimizer simplify 将网格面数减少到指定比例
-3. WHEN 用户指定的目标比例超出有效范围(0-1) THEN THE Mesh_Simplifier SHALL 返回参数错误
-4. THE Mesh_Simplifier SHALL 支持保留边界边选项
-5. THE Mesh_Simplifier SHALL 支持误差阈值控制参数
-6. WHEN 网格减面完成 THEN THE Mesh_Simplifier SHALL 返回原始三角形数和减面后三角形数的统计信息
+1. WHEN a user uploads a valid GLB file THEN THE GLB_Optimizer_Server SHALL accept the file and return a task identifier
+2. WHEN a user uploads an invalid or corrupted file THEN THE GLB_Optimizer_Server SHALL return a descriptive error message
+3. WHEN a user uploads a file exceeding the size limit THEN THE GLB_Optimizer_Server SHALL reject the file and return a size-limit error
+4. WHEN an optimization task completes THEN THE GLB_Optimizer_Server SHALL provide an endpoint to download the optimized GLB file
+5. THE GLB_Optimizer_Server SHALL support GLB file uploads up to 100MB
 
-### Requirement 3: Draco 几何压缩
+### Requirement 2: Mesh Decimation
 
-**User Story:** 作为开发者，我希望能够使用 Draco 压缩模型的几何数据，以便大幅减小文件传输大小。
-
-#### Acceptance Criteria
-
-1. WHEN 用户请求 Draco 压缩 THEN THE Draco_Compressor SHALL 使用 google/draco 压缩几何数据
-2. WHEN 用户指定压缩级别 THEN THE Draco_Compressor SHALL 按照指定级别进行压缩
-3. THE Draco_Compressor SHALL 支持 0-10 的压缩级别，其中 10 为最高压缩率
-4. THE Draco_Compressor SHALL 默认使用压缩级别 7
-5. WHEN Draco 压缩完成 THEN THE Draco_Compressor SHALL 返回压缩前后的文件大小对比
-6. IF 压缩过程中发生错误 THEN THE Draco_Compressor SHALL 返回详细的错误信息并保留原始数据
-
-### Requirement 4: 纹理压缩
-
-**User Story:** 作为开发者，我希望能够将纹理压缩为 KTX2/Basis Universal 格式，以便获得 Unity 和 Web 通用的 GPU 友好纹理。
+**User Story:** As a developer, I want to reduce the polygon count of a model so that I can lower the rendering burden while preserving visual quality.
 
 #### Acceptance Criteria
 
-1. WHEN 用户请求纹理压缩 THEN THE Texture_Compressor SHALL 使用 KHR_texture_basisu 将纹理转换为 Basis Universal 格式
-2. THE Texture_Compressor SHALL 支持 ETC1S 编码模式
-3. THE Texture_Compressor SHALL 支持 UASTC 编码模式
-4. WHEN 用户未指定编码模式 THEN THE Texture_Compressor SHALL 默认使用 ETC1S 模式
-5. THE Texture_Compressor SHALL 支持质量参数配置
-6. WHEN 纹理压缩完成 THEN THE Texture_Compressor SHALL 返回每个纹理的压缩统计信息
-7. WHEN 模型不包含纹理 THEN THE Texture_Compressor SHALL 跳过纹理压缩并返回相应提示
+1. WHEN a user requests mesh decimation specifying a target triangle count THEN THE Mesh_Simplifier SHALL use meshoptimizer simplify to reduce the mesh to the specified count
+2. WHEN a user requests mesh decimation specifying a target ratio THEN THE Mesh_Simplifier SHALL use meshoptimizer simplify to reduce the mesh face count to the specified ratio
+3. WHEN the target ratio specified by the user is outside the valid range (0-1) THEN THE Mesh_Simplifier SHALL return a parameter error
+4. THE Mesh_Simplifier SHALL support a lock-border-edges option
+5. THE Mesh_Simplifier SHALL support an error threshold control parameter
+6. WHEN mesh decimation completes THEN THE Mesh_Simplifier SHALL return statistics of the original triangle count and the decimated triangle count
 
-### Requirement 5: 向量量化
+### Requirement 3: Draco Geometry Compression
 
-**User Story:** 作为开发者，我希望能够对顶点数据进行量化，以便减小文件大小同时保持足够精度。
-
-#### Acceptance Criteria
-
-1. WHEN 用户请求向量量化 THEN THE Vertex_Quantizer SHALL 使用 gltf-transform quantize 进行量化处理
-2. THE Vertex_Quantizer SHALL 支持 Position（位置坐标）量化
-3. THE Vertex_Quantizer SHALL 支持 Normal（法线）量化
-4. THE Vertex_Quantizer SHALL 支持 UV/TexCoord（纹理坐标）量化
-5. THE Vertex_Quantizer SHALL 支持 Tangent（切线）量化
-6. WHEN 用户指定量化选项 THEN THE Vertex_Quantizer SHALL 仅对指定的属性进行量化
-7. WHEN 向量量化完成 THEN THE Vertex_Quantizer SHALL 返回量化前后的数据大小对比
-
-### Requirement 6: Mesh 合并
-
-**User Story:** 作为开发者，我希望能够合并使用相同材质的 mesh，以便减少 draw call 提升渲染性能。
+**User Story:** As a developer, I want to compress the model's geometry data with Draco so that I can greatly reduce file transfer size.
 
 #### Acceptance Criteria
 
-1. WHEN 用户请求 mesh 合并 THEN THE Mesh_Merger SHALL 合并使用相同材质的 mesh
-2. WHEN mesh 合并完成 THEN THE Mesh_Merger SHALL 返回合并前后的 mesh 数量统计
-3. IF 模型中没有可合并的 mesh THEN THE Mesh_Merger SHALL 返回相应提示信息
+1. WHEN a user requests Draco compression THEN THE Draco_Compressor SHALL use google/draco to compress geometry data
+2. WHEN a user specifies a compression level THEN THE Draco_Compressor SHALL compress at the specified level
+3. THE Draco_Compressor SHALL support compression levels 0-10, where 10 is the highest compression ratio
+4. THE Draco_Compressor SHALL use compression level 7 by default
+5. WHEN Draco compression completes THEN THE Draco_Compressor SHALL return a file size comparison before and after compression
+6. IF an error occurs during compression THEN THE Draco_Compressor SHALL return detailed error information and preserve the original data
 
-### Requirement 7: 资源清理
+### Requirement 4: Texture Compression
 
-**User Story:** 作为开发者，我希望能够移除模型中未使用的资源，以便减小文件大小。
-
-#### Acceptance Criteria
-
-1. WHEN 用户请求资源清理 THEN THE Resource_Cleaner SHALL 移除未使用的节点
-2. WHEN 用户请求资源清理 THEN THE Resource_Cleaner SHALL 移除未使用的材质
-3. WHEN 资源清理完成 THEN THE Resource_Cleaner SHALL 返回移除的资源统计信息
-
-### Requirement 8: 优化流水线
-
-**User Story:** 作为开发者，我希望能够一次性执行多种优化操作，以便简化工作流程。
+**User Story:** As a developer, I want to compress textures into KTX2/Basis Universal format so that I get GPU-friendly textures common to Unity and the Web.
 
 #### Acceptance Criteria
 
-1. WHEN 用户请求组合优化 THEN THE Optimization_Pipeline SHALL 按顺序执行所选的优化步骤
-2. THE Optimization_Pipeline SHALL 支持任意组合的优化选项（减面、Draco 压缩、纹理压缩、向量量化、mesh 合并、资源清理）
-3. WHEN 流水线中某一步骤失败 THEN THE Optimization_Pipeline SHALL 停止执行并返回失败步骤的详细信息
-4. WHEN 所有优化步骤完成 THEN THE Optimization_Pipeline SHALL 返回完整的优化报告
-5. THE Optimization_Pipeline SHALL 按照合理的顺序执行优化：资源清理 → mesh 合并 → 网格减面 → 向量量化 → Draco 压缩 → 纹理压缩
+1. WHEN a user requests texture compression THEN THE Texture_Compressor SHALL use KHR_texture_basisu to convert textures to Basis Universal format
+2. THE Texture_Compressor SHALL support ETC1S encoding mode
+3. THE Texture_Compressor SHALL support UASTC encoding mode
+4. WHEN the user does not specify an encoding mode THEN THE Texture_Compressor SHALL use ETC1S mode by default
+5. THE Texture_Compressor SHALL support quality parameter configuration
+6. WHEN texture compression completes THEN THE Texture_Compressor SHALL return compression statistics for each texture
+7. WHEN a model contains no textures THEN THE Texture_Compressor SHALL skip texture compression and return a corresponding note
 
-### Requirement 9: API 接口
+### Requirement 5: Vector Quantization
 
-**User Story:** 作为开发者，我希望通过 RESTful API 访问所有功能，以便轻松集成到现有系统中。
-
-#### Acceptance Criteria
-
-1. THE GLB_Optimizer_Server SHALL 提供 RESTful API 端点用于所有优化操作
-2. THE GLB_Optimizer_Server SHALL 返回 JSON 格式的响应
-3. WHEN API 请求缺少必要参数 THEN THE GLB_Optimizer_Server SHALL 返回 400 状态码和错误详情
-4. WHEN 请求的资源不存在 THEN THE GLB_Optimizer_Server SHALL 返回 404 状态码
-5. WHEN 服务器内部错误发生 THEN THE GLB_Optimizer_Server SHALL 返回 500 状态码和错误信息
-6. THE GLB_Optimizer_Server SHALL 在响应中包含处理时间信息
-
-### Requirement 10: 本地部署与开源合规
-
-**User Story:** 作为开发者，我希望服务器能够完全本地部署且所有依赖都是免费开源的，以便在无网络环境下使用且无许可证问题。
+**User Story:** As a developer, I want to quantize vertex data so that I can reduce file size while retaining sufficient precision.
 
 #### Acceptance Criteria
 
-1. THE GLB_Optimizer_Server SHALL 支持完全本地部署，无需外部网络连接
-2. THE GLB_Optimizer_Server SHALL 仅使用免费开源的依赖库
-3. THE GLB_Optimizer_Server SHALL 使用 gltf-transform (MIT) 作为核心 glTF 处理库
-4. THE GLB_Optimizer_Server SHALL 使用 meshoptimizer (MIT) 进行网格减面
-5. THE GLB_Optimizer_Server SHALL 使用 google/draco (Apache 2.0) 进行几何压缩
-6. THE GLB_Optimizer_Server SHALL 使用 Basis Universal / KTX-Software (Apache 2.0) 进行纹理压缩
+1. WHEN a user requests vector quantization THEN THE Vertex_Quantizer SHALL perform quantization using gltf-transform quantize
+2. THE Vertex_Quantizer SHALL support quantization of Position (vertex coordinates)
+3. THE Vertex_Quantizer SHALL support quantization of Normal (normals)
+4. THE Vertex_Quantizer SHALL support quantization of UV/TexCoord (texture coordinates)
+5. THE Vertex_Quantizer SHALL support quantization of Tangent (tangents)
+6. WHEN a user specifies quantization options THEN THE Vertex_Quantizer SHALL quantize only the specified attributes
+7. WHEN vector quantization completes THEN THE Vertex_Quantizer SHALL return a data size comparison before and after quantization
+
+### Requirement 6: Mesh Merging
+
+**User Story:** As a developer, I want to merge meshes that use the same material so that I can reduce draw calls and improve rendering performance.
+
+#### Acceptance Criteria
+
+1. WHEN a user requests mesh merging THEN THE Mesh_Merger SHALL merge meshes that use the same material
+2. WHEN mesh merging completes THEN THE Mesh_Merger SHALL return mesh count statistics before and after merging
+3. IF a model has no mergeable meshes THEN THE Mesh_Merger SHALL return a corresponding note
+
+### Requirement 7: Resource Cleanup
+
+**User Story:** As a developer, I want to remove unused resources from the model so that I can reduce file size.
+
+#### Acceptance Criteria
+
+1. WHEN a user requests resource cleanup THEN THE Resource_Cleaner SHALL remove unused nodes
+2. WHEN a user requests resource cleanup THEN THE Resource_Cleaner SHALL remove unused materials
+3. WHEN resource cleanup completes THEN THE Resource_Cleaner SHALL return statistics of the removed resources
+
+### Requirement 8: Optimization Pipeline
+
+**User Story:** As a developer, I want to perform multiple optimization operations in one go so that I can simplify my workflow.
+
+#### Acceptance Criteria
+
+1. WHEN a user requests combined optimization THEN THE Optimization_Pipeline SHALL execute the selected optimization steps in order
+2. THE Optimization_Pipeline SHALL support any combination of optimization options (decimation, Draco compression, texture compression, vector quantization, mesh merging, resource cleanup)
+3. WHEN a step in the pipeline fails THEN THE Optimization_Pipeline SHALL stop execution and return details of the failed step
+4. WHEN all optimization steps complete THEN THE Optimization_Pipeline SHALL return a complete optimization report
+5. THE Optimization_Pipeline SHALL execute optimizations in a sensible order: resource cleanup → mesh merging → mesh decimation → vector quantization → Draco compression → texture compression
+
+### Requirement 9: API Interface
+
+**User Story:** As a developer, I want to access all functionality through a RESTful API so that I can easily integrate it into existing systems.
+
+#### Acceptance Criteria
+
+1. THE GLB_Optimizer_Server SHALL provide RESTful API endpoints for all optimization operations
+2. THE GLB_Optimizer_Server SHALL return responses in JSON format
+3. WHEN an API request is missing required parameters THEN THE GLB_Optimizer_Server SHALL return a 400 status code and error details
+4. WHEN a requested resource does not exist THEN THE GLB_Optimizer_Server SHALL return a 404 status code
+5. WHEN an internal server error occurs THEN THE GLB_Optimizer_Server SHALL return a 500 status code and an error message
+6. THE GLB_Optimizer_Server SHALL include processing time information in responses
+
+### Requirement 10: Local Deployment and Open Source Compliance
+
+**User Story:** As a developer, I want the server to be fully locally deployed with all dependencies free and open source, so that I can use it in an offline environment without licensing issues.
+
+#### Acceptance Criteria
+
+1. THE GLB_Optimizer_Server SHALL support fully local deployment with no external network connection required
+2. THE GLB_Optimizer_Server SHALL use only free and open source dependency libraries
+3. THE GLB_Optimizer_Server SHALL use gltf-transform (MIT) as the core glTF processing library
+4. THE GLB_Optimizer_Server SHALL use meshoptimizer (MIT) for mesh decimation
+5. THE GLB_Optimizer_Server SHALL use google/draco (Apache 2.0) for geometry compression
+6. THE GLB_Optimizer_Server SHALL use Basis Universal / KTX-Software (Apache 2.0) for texture compression
